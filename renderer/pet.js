@@ -144,10 +144,11 @@
     const current = snapshot.current || {};
     const state = current.state || 'idle';
     taskTitle.textContent = current.title || 'Codex 任务';
-    const stateProgress = state === 'ready' ? '已完成' : state === 'blocked' ? '任务遇到问题' : state === 'needs-input' ? '等待你的输入' : '正在运行…';
+    const stateProgress = state === 'ready' ? '已完成' : state === 'blocked' ? '任务遇到问题' : state === 'needs-input' ? '等待你的输入' : state === 'idle' ? '当前会话空闲' : '正在运行…';
     const extra = (snapshot.sessions?.length || 0) > 1 ? ` · 另有 ${snapshot.sessions.length - 1} 个任务` : '';
-    taskProgress.textContent = `${current.progress || (current.currentTool ? `正在使用 ${current.currentTool}` : stateProgress)}${extra}`;
-    taskStatus.classList.toggle('hidden', !showTaskDetails || state === 'idle');
+    taskProgress.textContent = `${current.taskText || current.progress || (current.currentTool ? `正在使用 ${current.currentTool}` : stateProgress)}${extra}`;
+    const hasSelectedThread = current.isForegroundThread || (current.sessionId && current.sessionId !== 'desktop');
+    taskStatus.classList.toggle('hidden', !showTaskDetails || (!hasSelectedThread && state === 'idle'));
     if (state !== currentState) applyState(state, true);
   }
 
@@ -155,7 +156,9 @@
     const rect = canvas.getBoundingClientRect();
     const visible = model.getBounds();
     const modelTop = rect.top + (visible.y / HEIGHT) * rect.height;
-    const anchorTop = Math.max(12, Math.round(modelTop - 72));
+    const cardHeight = Math.max(54, taskStatus.offsetHeight || 54);
+    const anchorTop = Math.max(12, Math.round(modelTop - cardHeight - 18));
+    document.body.style.setProperty('--task-card-height', `${cardHeight}px`);
     document.body.style.setProperty('--ui-anchor-top', `${anchorTop}px`);
   }
 
@@ -170,6 +173,11 @@
     document.body.style.setProperty('--pet-scale', String(value.scale || 1));
     document.body.style.setProperty('--task-title-size', `${value.taskTitleFontSize || 13}px`);
     document.body.style.setProperty('--task-progress-size', `${value.taskProgressFontSize || 11}px`);
+    document.body.style.setProperty('--task-text-lines', String(value.taskCardTextLines || 2));
+    document.body.style.setProperty('--task-offset-x', `${Number(value.taskCardOffsetX) || 0}px`);
+    document.body.style.setProperty('--task-offset-y', `${Number(value.taskCardOffsetY) || 0}px`);
+    document.body.style.setProperty('--status-offset-x', `${Number(value.statusBubbleOffsetX) || 0}px`);
+    document.body.style.setProperty('--status-offset-y', `${Number(value.statusBubbleOffsetY) || 0}px`);
     updateUiAnchor();
     requestAnimationFrame(updateUiAnchor);
     updateHitTest(lastPointer.x, lastPointer.y);

@@ -13,6 +13,12 @@
   const taskTitleFontSizeOutput = document.getElementById('task-title-font-size-value');
   const taskProgressFontSize = document.getElementById('task-progress-font-size');
   const taskProgressFontSizeOutput = document.getElementById('task-progress-font-size-value');
+  const taskCardTextLines = document.getElementById('task-card-text-lines');
+  const taskCardTextLinesOutput = document.getElementById('task-card-text-lines-value');
+  const positionControls = [
+    ['taskCardOffsetX','task-card-offset-x'], ['taskCardOffsetY','task-card-offset-y'],
+    ['statusBubbleOffsetX','status-bubble-offset-x'], ['statusBubbleOffsetY','status-bubble-offset-y'],
+  ].map(([key,id]) => ({ key, input:document.getElementById(id), output:document.getElementById(`${id}-value`) }));
   let applying = false;
   let settings = {};
   let snapshot = { sessions: [], daily: {}, models: {}, modelDaily: {}, tools: [], rateLimits: null, resetCards: [] };
@@ -44,6 +50,8 @@
     settingsTheme.value=value.settingsTheme||'light'; settingsAccent.value=value.settingsAccent||'#df7c9c';
     taskTitleFontSize.value=String(value.taskTitleFontSize||13); taskTitleFontSizeOutput.value=`${taskTitleFontSize.value}px`;
     taskProgressFontSize.value=String(value.taskProgressFontSize||11); taskProgressFontSizeOutput.value=`${taskProgressFontSize.value}px`;
+    taskCardTextLines.value=String(value.taskCardTextLines||2); taskCardTextLinesOutput.value=`${taskCardTextLines.value} 行`;
+    positionControls.forEach(control => { control.input.value=String(Number(value[control.key])||0); control.output.value=`${control.input.value}px`; });
     ids.forEach(id => { const el=document.getElementById(id); if(el) el.checked = id==='launchAtLogin' ? value[id]===true : value[id]!==false; });
     applyDashboardAppearance(value); applying = false; renderResetCards();
   }
@@ -55,8 +63,13 @@
   settingsAccent.addEventListener('input',()=>applyDashboardAppearance({...settings,settingsAccent:settingsAccent.value})); settingsAccent.addEventListener('change',()=>update({settingsAccent:settingsAccent.value}));
   taskTitleFontSize.addEventListener('input',()=>{taskTitleFontSizeOutput.value=`${taskTitleFontSize.value}px`;}); taskTitleFontSize.addEventListener('change',()=>update({taskTitleFontSize:Number(taskTitleFontSize.value)}));
   taskProgressFontSize.addEventListener('input',()=>{taskProgressFontSizeOutput.value=`${taskProgressFontSize.value}px`;}); taskProgressFontSize.addEventListener('change',()=>update({taskProgressFontSize:Number(taskProgressFontSize.value)}));
+  taskCardTextLines.addEventListener('input',()=>{taskCardTextLinesOutput.value=`${taskCardTextLines.value} 行`;}); taskCardTextLines.addEventListener('change',()=>update({taskCardTextLines:Number(taskCardTextLines.value)}));
+  positionControls.forEach(control => {
+    control.input.addEventListener('input',()=>{ control.output.value=`${control.input.value}px`; });
+    control.input.addEventListener('change',()=>update({[control.key]:Number(control.input.value)}));
+  });
   ids.forEach(id=>document.getElementById(id)?.addEventListener('change',e=>update({[id]:e.target.checked})));
-  document.getElementById('reset').addEventListener('click',()=>update({scale:1,mouseTracking:true,originalInteractions:true,alwaysOnTop:true,showStatus:true,showSpeech:true,showTaskDetails:true,usageMonitoring:true,launchAtLogin:false,settingsWindowScale:1,settingsFontSize:14,settingsTheme:'light',settingsAccent:'#df7c9c',taskTitleFontSize:13,taskProgressFontSize:11}));
+  document.getElementById('reset').addEventListener('click',()=>update({scale:1,mouseTracking:true,originalInteractions:true,alwaysOnTop:true,showStatus:true,showSpeech:true,showTaskDetails:true,usageMonitoring:true,launchAtLogin:false,settingsWindowScale:1,settingsFontSize:14,settingsTheme:'light',settingsAccent:'#df7c9c',taskTitleFontSize:13,taskProgressFontSize:11,taskCardTextLines:2,taskCardOffsetX:0,taskCardOffsetY:0,statusBubbleOffsetX:0,statusBubbleOffsetY:0}));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.settingsTheme==='system')applyDashboardAppearance(settings);});
 
   document.querySelectorAll('.nav').forEach(button=>button.addEventListener('click',()=>{

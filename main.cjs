@@ -28,6 +28,11 @@ const defaultSettings = {
   settingsAccent: '#df7c9c',
   taskTitleFontSize: 13,
   taskProgressFontSize: 11,
+  taskCardTextLines: 2,
+  taskCardOffsetX: 0,
+  taskCardOffsetY: 0,
+  statusBubbleOffsetX: 0,
+  statusBubbleOffsetY: 0,
   launchAtLogin: false,
 };
 
@@ -43,7 +48,7 @@ let peeked = false;
 let restoreBounds = null;
 let ignoringMouse = false;
 let codexMonitor = null;
-let monitorData = { tasks: [], usage: {}, daily: {}, models: {}, modelDaily: {}, tools: [], rateLimits: null, updatedAt: 0 };
+let monitorData = { tasks: [], activeThreadId: '', usage: {}, daily: {}, models: {}, modelDaily: {}, tools: [], rateLimits: null, updatedAt: 0 };
 
 function sanitizeState(value) {
   return Object.prototype.hasOwnProperty.call(priority, value) ? value : 'idle';
@@ -74,9 +79,12 @@ function snapshot() {
     return p || b.updatedAt - a.updatedAt;
   });
   const sessions = allTasks.filter(item => item.state === 'running' || item.state === 'needs-input' || item.state === 'blocked' || (item.state === 'ready' && now - item.updatedAt < 60 * 60 * 1000));
-  const current = sessions[0] || { sessionId: 'desktop', state: 'idle', event: 'Idle', cwd: '', turnId: '', updatedAt: now };
+  const activeTask = monitorData.activeThreadId ? allTasks.find(item => item.sessionId === monitorData.activeThreadId) : null;
+  const current = activeTask
+    ? { ...activeTask, isForegroundThread: true }
+    : (sessions[0] || { sessionId: 'desktop', state: 'idle', event: 'Idle', cwd: '', turnId: '', updatedAt: now });
   return {
-    current, sessions, allTasks, port: PORT,
+    current, sessions, allTasks, activeThreadId: monitorData.activeThreadId || '', port: PORT,
     usage: settings.usageMonitoring ? monitorData.usage : null,
     daily: settings.usageMonitoring ? monitorData.daily : {},
     models: settings.usageMonitoring ? monitorData.models : {},
@@ -227,6 +235,11 @@ function sanitizeSettings(value) {
     settingsAccent: /^#[0-9a-f]{6}$/i.test(String(value.settingsAccent || '')) ? String(value.settingsAccent) : '#df7c9c',
     taskTitleFontSize: Math.max(10, Math.min(22, Math.round(Number(value.taskTitleFontSize) || 13))),
     taskProgressFontSize: Math.max(9, Math.min(20, Math.round(Number(value.taskProgressFontSize) || 11))),
+    taskCardTextLines: Math.max(1, Math.min(5, Math.round(Number(value.taskCardTextLines) || 2))),
+    taskCardOffsetX: Math.max(-160, Math.min(160, Math.round(Number(value.taskCardOffsetX) || 0))),
+    taskCardOffsetY: Math.max(-160, Math.min(160, Math.round(Number(value.taskCardOffsetY) || 0))),
+    statusBubbleOffsetX: Math.max(-160, Math.min(160, Math.round(Number(value.statusBubbleOffsetX) || 0))),
+    statusBubbleOffsetY: Math.max(-160, Math.min(160, Math.round(Number(value.statusBubbleOffsetY) || 0))),
     launchAtLogin: value.launchAtLogin === true,
   };
 }

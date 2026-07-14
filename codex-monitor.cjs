@@ -34,6 +34,7 @@ class CodexMonitor {
     this.modelDaily = new Map();
     this.toolCalls = new Map();
     this.latestLimits = null;
+    this.activeThreadId = '';
     this.timer = null;
     this.refreshing = false;
   }
@@ -61,11 +62,15 @@ class CodexMonitor {
       const dbPath = path.join(this.codexHome, 'state_5.sqlite');
       const db = new DatabaseSync(dbPath, { readOnly: true });
       const rows = db.prepare(`SELECT id, title, cwd, source, model_provider, tokens_used,
-        created_at, updated_at, archived, model, reasoning_effort, rollout_path
-        FROM threads ORDER BY updated_at DESC`).all();
+        created_at, updated_at, updated_at_ms, recency_at, recency_at_ms,
+        archived, model, reasoning_effort, rollout_path
+        FROM threads ORDER BY recency_at_ms DESC, updated_at_ms DESC`).all();
       db.close();
+      const previousActive = this.activeThreadId;
       this.threadMeta = new Map(rows.map(row => [row.id, row]));
-    } catch {}
+      this.activeThreadId = String(rows.find(row => !row.archived)?.id || '');
+      return previousActive !== this.activeThreadId;
+    } catch { return false; }
   }
 
   refresh() {
@@ -73,7 +78,7 @@ class CodexMonitor {
     this.refreshing = true;
     let changed = false;
     try {
-      this.readThreadMetadata();
+      changed = this.readThreadMetadata() || changed;
       const rollouts = this.listRollouts(path.join(this.codexHome, 'sessions'));
       for (const filePath of rollouts) {
         let stat;
@@ -96,13 +101,15 @@ class CodexMonitor {
         this.files.set(filePath, state);
       }
       for (const [id, meta] of this.threadMeta) {
-        const task = this.tasks.get(id);
+        const task = this.tasks.get(id) || (id === this.activeThreadId ? this.taskFor(id, meta.rollout_path) : null);
         if (task) Object.assign(task, {
           title: cleanTitle(meta.title) || task.title,
           cwd: meta.cwd || task.cwd,
           model: meta.model || task.model,
           reasoningEffort: meta.reasoning_effort || task.reasoningEffort,
           archived: Boolean(meta.archived),
+          recencyAt: safeNumber(meta.recency_at_ms) || safeNumber(meta.recency_at) * 1000,
+          metadataUpdatedAt: safeNumber(meta.updated_at_ms) || safeNumber(meta.updated_at) * 1000,
         });
       }
     } finally {
@@ -114,7 +121,7 @@ class CodexMonitor {
   taskFor(id, filePath) {
     if (!id) return null;
     if (!this.tasks.has(id)) this.tasks.set(id, {
-      sessionId: id, title: 'Codex 任务', cwd: '', state: 'idle', progress: '', currentTool: '',
+      sessionId: id, title: 'Codex 任务', cwd: '', state: 'idle', progress: '', taskText: '', currentTool: '', toolProgress: '',
       model: 'unknown', reasoningEffort: '', turnId: '', updatedAt: 0, startedAt: 0,
       completedAt: 0, durationMs: 0, rolloutPath: filePath, archived: false,
     });
@@ -146,15 +153,19 @@ class CodexMonitor {
     if (type === 'task_started') {
       task.state = 'running'; task.startedAt = timestamp; task.completedAt = 0;
       task.turnId = String(payload.turn_id || state.turnId || '');
-      task.progress = '正在分析任务…'; task.currentTool = '';
-    } else if (type === 'agent_message' && payload.phase === 'commentary') {
-      task.progress = cleanText(payload.message || payload.content, 180) || task.progress;
+      task.taskText = '正在分析任务…'; task.progress = task.taskText; task.currentTool = ''; task.toolProgress = '';
+    } else if ((type === 'agent_message' || type === 'message') && payload.phase === 'commentary') {
+      const visibleContent = Array.isArray(payload.content)
+        ? payload.content.map(item => item?.text || item?.content || '').join(' ')
+        : (payload.message || payload.content || '');
+      task.taskText = cleanText(visibleContent, 500) || task.taskText;
+      task.progress = task.taskText || task.progress;
     } else if (type === 'custom_tool_call' || type === 'function_call') {
       const tool = cleanText(payload.name || payload.namespace || '工具', 80);
-      task.currentTool = tool; task.progress = `正在使用 ${tool}`; task.state = 'running';
+      task.currentTool = tool; task.toolProgress = `正在使用 ${tool}`; task.progress = task.taskText || task.toolProgress; task.state = 'running';
       this.toolCalls.set(tool, (this.toolCalls.get(tool) || 0) + 1);
     } else if (type === 'patch_apply_end') {
-      task.currentTool = 'apply_patch'; task.progress = payload.success ? '已完成文件修改，继续检查…' : '文件修改遇到问题';
+      task.currentTool = 'apply_patch'; task.toolProgress = payload.success ? '已完成文件修改，继续检查…' : '文件修改遇到问题'; task.progress = task.taskText || task.toolProgress;
       if (!payload.success) task.state = 'blocked';
     } else if (type === 'token_count') {
       const usage = payload.info?.last_token_usage;
@@ -172,7 +183,7 @@ class CodexMonitor {
         this.latestLimits = { ...payload.rate_limits, updatedAt: timestamp };
       }
     } else if (type === 'task_complete') {
-      task.state = 'ready'; task.progress = '任务已完成'; task.currentTool = '';
+      task.state = 'ready'; task.taskText = '任务已完成'; task.progress = task.taskText; task.currentTool = ''; task.toolProgress = '';
       task.completedAt = safeNumber(payload.completed_at) * 1000 || timestamp;
       task.durationMs = safeNumber(payload.duration_ms);
     }
@@ -189,6 +200,7 @@ class CodexMonitor {
     const tasks = [...this.tasks.values()].filter(task => !task.archived).sort((a, b) => b.updatedAt - a.updatedAt);
     return {
       tasks,
+      activeThreadId: this.activeThreadId,
       usage,
       daily: Object.fromEntries([...this.byDay.entries()].sort(([a], [b]) => a.localeCompare(b))),
       models: Object.fromEntries([...this.byModel.entries()].sort((a, b) => b[1].total - a[1].total)),
