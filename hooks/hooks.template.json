@@ -1,0 +1,22 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "matcher": "startup|resume|clear", "hooks": [{ "type": "command", "commandWindows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"__HOOK_PATH__\"", "command": "true", "timeout": 3 }] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "commandWindows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"__HOOK_PATH__\"", "command": "true", "timeout": 3 }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "commandWindows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"__HOOK_PATH__\"", "command": "true", "timeout": 3 }] }
+    ],
+    "PermissionRequest": [
+      { "matcher": "*", "hooks": [{ "type": "command", "commandWindows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"__HOOK_PATH__\"", "command": "true", "timeout": 3 }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "commandWindows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"__HOOK_PATH__\"", "command": "true", "timeout": 3 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "commandWindows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"__HOOK_PATH__\"", "command": "true", "timeout": 3 }] }
+    ]
+  }
+}

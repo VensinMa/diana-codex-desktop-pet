@@ -1,0 +1,42 @@
+{
+  "name": "diana-codex-desktop-pet",
+  "version": "1.3.0",
+  "description": "嘉然 Diana Live2D desktop companion with Codex lifecycle status integration",
+  "main": "main.cjs",
+  "author": "Vensin",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable",
+    "pack": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "43.1.0",
+    "electron-builder": "26.15.3"
+  },
+  "build": {
+    "appId": "cn.mawenxin.dianaCodexPet",
+    "productName": "嘉然 Diana Codex Pet",
+    "asar": true,
+    "files": [
+      "main.cjs",
+      "codex-monitor.cjs",
+      "preload.cjs",
+      "renderer/**/*",
+      "build/icon.png",
+      "hooks/**/*",
+      "README.md"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "Diana-Codex-Desktop-Pet-${version}-portable.${ext}"
+    }
+  }
+}

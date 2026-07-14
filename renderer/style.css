@@ -1,0 +1,41 @@
+:root { color-scheme: light; font-family: "Microsoft YaHei UI", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+body { position: relative; --pet-scale: 1; --task-title-size: 13px; --task-progress-size: 11px; --ui-anchor-top: 18px; }
+#live2d { position: absolute; left: 50%; bottom: 0; width: 420px; height: 520px; margin-left: -210px; background: transparent; cursor: pointer; transform: scale(var(--pet-scale)); transform-origin: center bottom; -webkit-app-region: no-drag; }
+body.dragging #live2d { cursor: grabbing; }
+#status-bubble { position: absolute; z-index: 30; top: calc(var(--ui-anchor-top) + 11px); right: 20px; border: 1px solid rgba(255,255,255,.72); border-radius: 999px; padding: 7px 11px; color: #6d4050; background: rgba(255,245,248,.88); box-shadow: 0 4px 18px rgba(93,48,62,.18); backdrop-filter: blur(9px); cursor: pointer; -webkit-app-region: no-drag; }
+#task-status { position: absolute; z-index: 29; top: var(--ui-anchor-top); left: 12px; width: 270px; min-height: 54px; padding: 9px 12px; border: 1px solid rgba(255,255,255,.78); border-radius: 14px; color: #603b49; background: rgba(255,247,250,.92); box-shadow: 0 5px 20px rgba(93,48,62,.18); backdrop-filter: blur(10px); text-align: left; cursor: pointer; -webkit-app-region: no-drag; }
+#task-status.hidden { display: none; }
+#task-status strong, #task-status span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#task-status strong { padding-right: 82px; font-size: var(--task-title-size); }
+#task-status span { margin-top: 4px; font-size: var(--task-progress-size); color: #8b6674; }
+#status-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #93a2b3; box-shadow: 0 0 0 3px rgba(147,162,179,.18); }
+body[data-state="running"] #status-dot { background: #4aa3ff; animation: pulse 1s infinite; }
+body[data-state="needs-input"] #status-dot { background: #ffb02e; animation: pulse .7s infinite; }
+body[data-state="ready"] #status-dot { background: #46be7a; }
+body[data-state="blocked"] #status-dot { background: #ee5b69; }
+@keyframes pulse { 50% { transform: scale(1.45); } }
+#speech { position: absolute; z-index: 25; left: 22px; top: calc(var(--ui-anchor-top) + 64px); max-width: 230px; padding: 9px 12px; border-radius: 14px 14px 14px 4px; color: #6d4050; background: rgba(255,247,250,.9); box-shadow: 0 5px 18px rgba(93,48,62,.16); opacity: 0; transform: translateY(5px); transition: .22s ease; pointer-events: none; }
+#speech.show { opacity: 1; transform: translateY(0); }
+#activity-panel { position: absolute; z-index: 50; top: 62px; right: 16px; width: 285px; max-height: 360px; overflow: hidden; border: 1px solid rgba(255,255,255,.8); border-radius: 16px; background: rgba(255,248,251,.94); box-shadow: 0 12px 35px rgba(74,35,49,.25); backdrop-filter: blur(14px); color: #5d3947; -webkit-app-region: no-drag; }
+#activity-panel.hidden { display: none; }
+#activity-panel header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 7px; }
+#activity-panel button { border: 0; border-radius: 9px; padding: 7px 10px; background: #f2b1c4; color: #5e3140; cursor: pointer; }
+#close-panel { background: transparent !important; font-size: 20px; padding: 0 4px !important; }
+#activity-list { max-height: 245px; overflow: auto; padding: 4px 10px; }
+.activity { margin: 6px 0; padding: 9px 10px; border-radius: 10px; background: rgba(255,255,255,.72); }
+.activity strong { display: block; font-size: 13px; }
+.activity small { display: block; margin-top: 3px; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.actions { display: flex; gap: 8px; padding: 9px 12px 12px; }
+body.hide-status #status-bubble { display: none; }
+body.hide-status #task-status { display: none; }
+body.hide-task-details #task-status { display: none; }
+body.hide-speech #speech { display: none !important; }
+@media (max-width: 360px) {
+  #status-bubble { right: 12px; }
+  #speech { max-width: calc(100% - 44px); }
+}
+body.compact-pet #task-status { position: fixed; }
+body.compact-pet #status-bubble { position: fixed; top: calc(var(--ui-anchor-top) + 60px); right: 12px; }
+body.compact-pet #speech { position: fixed; top: calc(var(--ui-anchor-top) + 108px); max-width: calc(100vw - 44px); }

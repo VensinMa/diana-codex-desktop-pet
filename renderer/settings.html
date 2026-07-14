@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>嘉然 Codex 控制台</title><link rel="stylesheet" href="settings.css"></head>
+<body>
+  <div class="app-shell">
+    <aside>
+      <div class="brand"><span>🌸</span><div><strong>嘉然 Codex</strong><small>桌面宠物控制台</small></div></div>
+      <nav>
+        <button class="nav active" data-pane="general">宠物设置</button>
+        <button class="nav" data-pane="tasks">任务监控 <span id="active-count" class="badge">0</span></button>
+        <button class="nav" data-pane="limits">额度与重置</button>
+        <button class="nav" data-pane="usage">Token 分析</button>
+      </nav>
+      <div class="source-note"><i></i><span>本机 Codex 数据<br><small id="data-updated">等待同步</small></span></div>
+    </aside>
+    <main>
+      <section class="pane active" id="pane-general">
+        <header><div><h1>宠物设置</h1><p>网页嘉然互动与 Codex 原生任务状态监控</p></div></header>
+        <div class="settings-grid">
+          <article class="card wide"><h2>宠物外观</h2><div class="appearance-controls"><label class="range-row"><span>宠物大小 <output id="scale-value">100%</output></span><input id="scale" type="range" min="60" max="150" step="5" value="100"></label><label class="range-row"><span>任务标题字号 <output id="task-title-font-size-value">13px</output></span><input id="task-title-font-size" type="range" min="10" max="22" step="1" value="13"></label><label class="range-row"><span>进度说明字号 <output id="task-progress-font-size-value">11px</output></span><input id="task-progress-font-size" type="range" min="9" max="20" step="1" value="11"></label></div><p class="muted">宠物大小仅缩放 Live2D 和透明窗口，不再缩放任务卡与状态文字。</p></article>
+          <article class="card wide"><h2>设置界面</h2><div class="appearance-controls"><label class="range-row"><span>窗口内容缩放 <output id="settings-window-scale-value">100%</output></span><input id="settings-window-scale" type="range" min="75" max="140" step="5" value="100"></label><label class="range-row"><span>界面字体大小 <output id="settings-font-size-value">14px</output></span><input id="settings-font-size" type="range" min="11" max="20" step="1" value="14"></label><label class="select-row"><span>界面主题</span><select id="settings-theme"><option value="light">浅色</option><option value="dark">深色</option><option value="system">跟随系统</option></select></label><label class="color-row"><span>主题色</span><input id="settings-accent" type="color" value="#df7c9c"></label></div></article>
+          <article class="card"><h2>互动</h2><label><input id="mouseTracking" type="checkbox"> 鼠标跟随</label><label><input id="originalInteractions" type="checkbox"> 网页原版动作与表情</label><label><input id="showSpeech" type="checkbox"> 嘉然对话气泡</label></article>
+          <article class="card"><h2>Codex 状态</h2><label><input id="showStatus" type="checkbox"> 状态气泡</label><label><input id="showTaskDetails" type="checkbox"> 任务标题与进度</label><label><input id="usageMonitoring" type="checkbox"> Token 与额度统计</label></article>
+          <article class="card"><h2>窗口与系统</h2><label><input id="alwaysOnTop" type="checkbox"> 始终置顶</label><label><input id="launchAtLogin" type="checkbox"> Windows 登录后启动</label></article>
+          <article class="card info"><h2>隐私</h2><p>所有统计仅在本机读取 <code>~/.codex</code> 元数据。不会上传提示词、对话正文、认证信息或隐藏推理。</p></article>
+        </div>
+        <button id="reset" class="secondary">恢复默认设置</button>
+      </section>
+
+      <section class="pane" id="pane-tasks">
+        <header><div><h1>Codex 任务监控</h1><p>任务标题、可见进度、工具、模型和完成状态</p></div><button id="refresh-tasks" class="icon-button">刷新</button></header>
+        <div class="summary-row"><div class="metric"><small>正在运行</small><strong id="running-count">0</strong></div><div class="metric"><small>需要输入</small><strong id="input-count">0</strong></div><div class="metric"><small>已完成</small><strong id="ready-count">0</strong></div><div class="metric"><small>异常</small><strong id="blocked-count">0</strong></div></div>
+        <div id="task-list" class="task-list empty">当前没有任务</div>
+      </section>
+
+      <section class="pane" id="pane-limits">
+        <header><div><h1>额度与重置</h1><p>来自 Codex 当前登录会话的额度快照</p></div><span id="plan-badge" class="plan-badge">未知方案</span></header>
+        <div id="limit-stale" class="notice hidden"></div>
+        <div class="limit-grid">
+          <article class="card limit-card"><div class="limit-head"><div><small id="primary-label">主要额度</small><strong id="primary-remaining">—</strong></div><span id="primary-reset">等待数据</span></div><div class="progress"><i id="primary-bar"></i></div></article>
+          <article class="card limit-card"><div class="limit-head"><div><small id="secondary-label">次要额度</small><strong id="secondary-remaining">—</strong></div><span id="secondary-reset">等待数据</span></div><div class="progress"><i id="secondary-bar"></i></div></article>
+          <article class="card"><h2>账户 Credits</h2><div id="credits-info" class="big-value">当前方案未提供</div><p class="muted">仅在 Codex 返回 credits 或个人月度限制时显示。</p></article>
+          <article class="card"><h2>服务端重置项</h2><div id="server-resets" class="reset-list"><p class="muted">暂无服务端重置卡字段</p></div></article>
+        </div>
+        <article class="card local-cards"><div class="section-head"><div><h2>本地重置卡监控</h2><p>官方没有统一的重置卡字段，可在这里登记卡片到期时间。</p></div><button id="add-card">添加重置卡</button></div><div id="reset-card-list" class="reset-list"></div></article>
+        <dialog id="card-dialog"><form method="dialog"><h2>添加重置卡</h2><label>名称<input id="card-name" type="text" value="Codex 重置卡" maxlength="60"></label><label>到期时间<input id="card-expiry" type="datetime-local"></label><div class="dialog-actions"><button value="cancel" class="secondary">取消</button><button id="save-card" value="default">保存</button></div></form></dialog>
+      </section>
+
+      <section class="pane" id="pane-usage">
+        <header><div><h1>Token 使用分析</h1><p>输入、缓存命中、输出、推理输出与趋势</p></div><div class="segmented"><button data-range="day">今日</button><button data-range="month" class="active">本月</button><button data-range="total">累计</button></div></header>
+        <div class="summary-row usage-summary"><div class="metric"><small>总 Tokens</small><strong id="total-tokens">0</strong></div><div class="metric"><small>缓存命中率</small><strong id="cache-rate">0%</strong></div><div class="metric"><small>未缓存输入</small><strong id="uncached-tokens">0</strong></div><div class="metric"><small>输出 Tokens</small><strong id="output-tokens">0</strong></div></div>
+        <article class="card chart-card"><div class="section-head"><div><h2>Token 趋势</h2><p id="range-caption">最近 30 天</p></div></div><div id="trend-chart" class="trend-chart"></div></article>
+        <div class="usage-columns">
+          <article class="card"><h2>按模型</h2><p class="muted">点击模型展开缓存明细</p><div id="model-list" class="detail-list"></div></article>
+          <article class="card"><h2>按工具</h2><p class="muted">Codex 只记录工具调用次数；Token 归属于模型响应，不能可靠拆分到单个工具。</p><div id="tool-list" class="tool-list"></div></article>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="settings.js"></script>
+</body></html>

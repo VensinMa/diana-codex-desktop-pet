@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>嘉然 Diana Codex Pet</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <button id="task-status" class="hidden" type="button" aria-label="查看当前 Codex 任务">
+    <strong id="task-title">Codex 任务</strong>
+    <span id="task-progress">正在运行…</span>
+  </button>
+  <button id="status-bubble" type="button" aria-label="查看 Codex 活动">
+    <span id="status-dot"></span><span id="status-text">Idle</span>
+  </button>
+  <div id="speech" aria-live="polite">Hi！嘉心糖</div>
+  <canvas id="live2d"></canvas>
+  <section id="activity-panel" class="hidden" aria-label="Codex 活动">
+    <header><strong>Codex 活动</strong><button id="close-panel" type="button">×</button></header>
+    <div id="activity-list"></div>
+    <div class="actions">
+      <button id="open-codex" type="button">打开 Codex</button>
+      <button id="pet-settings" type="button">设置</button>
+      <button id="hide-pet" type="button">隐藏</button>
+    </div>
+  </section>
+  <script src="assets/live2d/live2dcubismcore.min.js"></script>
+  <script src="assets/live2d/pixi.min.js"></script>
+  <script src="assets/live2d/cubism4.min.js"></script>
+  <script src="pet.js"></script>
+</body>
+</html>
