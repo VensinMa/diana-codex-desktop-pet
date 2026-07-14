@@ -18,6 +18,8 @@
   let mouseTracking = true;
   let originalInteractions = true;
   let showTaskDetails = true;
+  let taskOffsetY = 0;
+  let statusOffsetY = 0;
   let lastPassthrough = null;
   let lastPointer = { x: -1, y: -1 };
 
@@ -157,7 +159,10 @@
     const visible = model.getBounds();
     const modelTop = rect.top + (visible.y / HEIGHT) * rect.height;
     const cardHeight = Math.max(54, taskStatus.offsetHeight || 54);
-    const anchorTop = Math.max(12, Math.round(modelTop - cardHeight - 18));
+    const statusDelta = document.body.classList.contains('compact-pet') ? cardHeight + 6 : 11;
+    const minimumForTask = 12 - Math.min(0, taskOffsetY);
+    const minimumForStatus = 12 - statusDelta - Math.min(0, statusOffsetY);
+    const anchorTop = Math.max(12, minimumForTask, minimumForStatus, Math.round(modelTop - cardHeight - 18));
     document.body.style.setProperty('--task-card-height', `${cardHeight}px`);
     document.body.style.setProperty('--ui-anchor-top', `${anchorTop}px`);
   }
@@ -174,6 +179,8 @@
     document.body.style.setProperty('--task-title-size', `${value.taskTitleFontSize || 13}px`);
     document.body.style.setProperty('--task-progress-size', `${value.taskProgressFontSize || 11}px`);
     document.body.style.setProperty('--task-text-lines', String(value.taskCardTextLines || 2));
+    taskOffsetY = Number(value.taskCardOffsetY) || 0;
+    statusOffsetY = Number(value.statusBubbleOffsetY) || 0;
     document.body.style.setProperty('--task-offset-x', `${Number(value.taskCardOffsetX) || 0}px`);
     document.body.style.setProperty('--task-offset-y', `${Number(value.taskCardOffsetY) || 0}px`);
     document.body.style.setProperty('--status-offset-x', `${Number(value.statusBubbleOffsetX) || 0}px`);

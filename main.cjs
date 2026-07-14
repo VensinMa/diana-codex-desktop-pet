@@ -204,7 +204,10 @@ function savePosition() {
   if (!mainWindow || mainWindow.isDestroyed() || peeked) return;
   try {
     fs.mkdirSync(app.getPath('userData'), { recursive: true });
-    fs.writeFileSync(dataFile('window-position.json'), JSON.stringify(mainWindow.getBounds()));
+    const bounds = mainWindow.getBounds();
+    fs.writeFileSync(dataFile('window-position.json'), JSON.stringify({
+      ...bounds, right: bounds.x + bounds.width, bottom: bounds.y + bounds.height,
+    }));
   } catch {}
 }
 
@@ -246,6 +249,17 @@ function sanitizeSettings(value) {
 
 function cleanSettingText(value, max) { return String(value || '').replace(/\s+/g, ' ').trim().slice(0, max); }
 
+function petWindowDimensions(value = settings) {
+  const scale = value.scale;
+  const upwardOffset = Math.max(0, -Math.min(0, value.taskCardOffsetY || 0, value.statusBubbleOffsetY || 0));
+  const topSafetyArea = upwardOffset > 0 ? upwardOffset + 20 : 0;
+  return {
+    width: Math.round(BASE_WIDTH * scale),
+    height: Math.round(BASE_HEIGHT * scale) + topSafetyArea,
+    topSafetyArea,
+  };
+}
+
 function saveSettings() {
   try {
     fs.mkdirSync(app.getPath('userData'), { recursive: true });
@@ -263,9 +277,7 @@ function applySettings(resize = true) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     if (resize) {
       const old = mainWindow.getBounds();
-      const windowScale = settings.scale;
-      const width = Math.round(BASE_WIDTH * windowScale);
-      const height = Math.round(BASE_HEIGHT * windowScale);
+      const { width, height } = petWindowDimensions();
       mainWindow.setBounds({ x: old.x + old.width - width, y: old.y + old.height - height, width, height }, false);
       mainWindow.webContents.setZoomFactor(1);
     }
@@ -277,10 +289,11 @@ function applySettings(resize = true) {
 }
 
 function updateSettings(patch) {
-  const oldScale = settings.scale;
+  const before = petWindowDimensions(settings);
   settings = sanitizeSettings({ ...settings, ...(patch || {}) });
+  const after = petWindowDimensions(settings);
   saveSettings();
-  applySettings(oldScale !== settings.scale);
+  applySettings(before.width !== after.width || before.height !== after.height);
   return settings;
 }
 
@@ -372,11 +385,11 @@ function rebuildTrayMenu() {
 
 function createWindow() {
   const saved = loadPosition();
-  const windowScale = settings.scale;
-  const width = Math.round(BASE_WIDTH * windowScale);
-  const height = Math.round(BASE_HEIGHT * windowScale);
+  const { width, height } = petWindowDimensions();
+  const x = Number.isFinite(saved.right) ? saved.right - width : saved.x;
+  const y = Number.isFinite(saved.bottom) ? saved.bottom - height : saved.y;
   mainWindow = new BrowserWindow({
-    width, height, x: saved.x, y: saved.y,
+    width, height, x, y,
     transparent: true, frame: false, resizable: false, alwaysOnTop: settings.alwaysOnTop,
     skipTaskbar: true, hasShadow: false, show: false, backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
